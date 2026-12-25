@@ -1,0 +1,4 @@
+interface:
+  display_name: "Second Brain · 第二大脑"
+  short_description: "Capture learning, review mistakes and resume projects / 学习与项目接力"
+  default_prompt: "Use $second-brain-kit to help me set up a private study log and resume my work."

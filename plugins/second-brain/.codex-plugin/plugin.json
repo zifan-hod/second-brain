@@ -1,0 +1,33 @@
+{
+  "name": "second-brain",
+  "version": "0.1.0",
+  "description": "Capture learning, revisit mistakes and hand off projects with Markdown or Notion.",
+  "license": "MIT",
+  "author": {
+    "name": "Second Brain contributors"
+  },
+  "keywords": [
+    "learning",
+    "markdown",
+    "notion",
+    "handoff"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Second Brain · 第二大脑",
+    "shortDescription": "Review mistakes and continue projects across conversations.",
+    "longDescription": "An English and Chinese study journal with local Markdown, optional Notion storage and explicit project handoffs.",
+    "developerName": "Second Brain contributors",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Set up my private Second Brain journal.",
+      "用第二大脑抽一道到期题，先不要给答案。",
+      "Resume my project from the last handoff."
+    ]
+  },
+  "onboardingSkill": "./skills/second-brain-kit/SKILL.md"
+}
