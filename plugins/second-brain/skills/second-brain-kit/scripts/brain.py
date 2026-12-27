@@ -8,7 +8,7 @@ from pathlib import Path
 from sbcore import __version__
 from sbcore.evidence import git_snapshot, github_snapshot
 from sbcore.local import backup, home_path, initialize, open_store, restore, save, settings
-from sbcore.model import GRADES, KINDS, Problem, query
+from sbcore.model import GRADES, KINDS, Problem, checkpoint_fields, query
 
 MESSAGES = {
     "created": ("资料库已创建", "Journal created"),
@@ -75,6 +75,18 @@ def parser():
         if name == "search":
             cmd.add_argument("query", nargs="?", default="")
         cmd.add_argument("--limit", type=int, default=10)
+    checkpoint = cmds.add_parser("checkpoint", help="preview a cross-client checkpoint; --apply saves")
+    checkpoint.add_argument("project")
+    for name in ("goal", "done", "acceptance"):
+        checkpoint.add_argument("--" + name, required=True)
+    checkpoint.add_argument("--next", dest="next_step", required=True)
+    for name in ("constraints", "remaining", "evidence", "event"):
+        checkpoint.add_argument("--" + name, default="")
+    checkpoint.add_argument("--mode", choices=("chat", "work", "codex", "dot"), default="chat")
+    checkpoint.add_argument("--apply", action="store_true")
+    continuity = cmds.add_parser("continue", help="restore a named or sole project without guessing")
+    continuity.add_argument("project", nargs="?", default="")
+    continuity.add_argument("--limit", type=int, default=10)
     for name in ("export", "import"):
         cmd = cmds.add_parser(name)
         cmd.add_argument("path", type=Path)
@@ -98,6 +110,11 @@ def run(action, home, **kwargs):
         if action == "review":
             kwargs["kind"] = "review"
         return save(home, **kwargs)
+    if action == "checkpoint":
+        apply = kwargs.pop("apply")
+        return save(home, dry_run=not apply, **checkpoint_fields(**kwargs))
+    if action == "continue":
+        return query(open_store(home).read(), action="continuity", **kwargs)
     if action == "export":
         return backup(home, kwargs["path"])
     if action == "import":
@@ -115,7 +132,18 @@ def display(data, lang):
     en = int(lang == "en")
     if data.get("status") in MESSAGES:
         print(MESSAGES[data["status"]][en])
-    if "cards" in data:
+    if "checkpoint" in data:
+        entry = data["checkpoint"]
+        print(data["project"], entry["at"], entry["text"], "Next: " + entry["next_step"], sep="\n")
+        if entry["evidence"]:
+            print("Evidence: " + entry["evidence"])
+        for event in data["newer_experiments"]:
+            print(f"{event['at']}  {event['title']}  {event['text']}  {event['evidence']}")
+    elif "projects" in data:
+        print(data["status"])
+        for item in data["projects"]:
+            print(item["project"], item["at"])
+    elif "cards" in data:
         for c in data["cards"]:
             word = "errors" if en else "错次"
             print(f"{c['id']}  {c['due']}  {word} {c['mistakes']}  {c['title']}")

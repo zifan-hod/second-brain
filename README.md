@@ -46,6 +46,10 @@ codex plugin add second-brain@second-brain-tools
 
 新对话中选择 `$second-brain-kit`，试试“从我的 Python 到期卡中出一道变式题，别提前给答案”。通用版的名字带 `-kit`，可以和其他叫 second-brain 的个人技能分开。纯命令行只负责存取和统计，出题、讲解和分析由你使用的 AI 客户端完成。
 
+## 跨模式接力（v0.2）
+
+新增 `checkpoint` 和 `continue`：保存结构化任务状态并从最近的检查点恢复，多个项目时不猜测。实际共享记忆需要各端连接同一份私有资料库。详见[跨 Chat、Work、Codex 接力说明](docs/continuity.md)。
+
 ## 日常用法
 
 | 对话 | 结果 |

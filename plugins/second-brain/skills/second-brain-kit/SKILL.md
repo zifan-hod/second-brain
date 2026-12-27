@@ -22,6 +22,13 @@ Work in the user's language. Prefer their current language to the profile defaul
 - **Code / 代码**. With permission, read only the named repository or commit through GitHub or the local snapshot command. Do not infer authorship, passing tests or mastery from a commit. Distinguish code seen, tests actually run, results reported by the user, and work still open. If the user wants practice, leave core implementation to them.
 - **Progress / 复盘**. Use dated events and results. Show one evidenced improvement, a recurring gap if supported and one testable next action. Compare a verified job requirement with a specific project result if requested. Do not fabricate openings, grade proficiency by total notes or call a rolling seven-day report a calendar week.
 
+## Context checkpoints across modes
+
+- On a continuation request, use `brain_continue(project)` or `brain.py --json continue PROJECT` before repeating questions. Use the known task/project name. If no name and multiple candidates exist, show only candidate names (ask once). A missing record is not permission to guess.
+- If the user opts in to checkpoint recording for the current task, save at milestones, decisions, blockers and handoffs; not every message. Use `brain_checkpoint` / `checkpoint PROJECT` and include goal, constraints, verified completed work, remaining work, next action, acceptance and evidence. Preview first; write only on explicit permission or an active checkpoint agreement. Reuse the event ID on retry. Do not start extra Work/Codex tasks just to record a checkpoint.
+- On Notion-only clients, store the same fields in a `handoff` event using Details for Goal, Constraints, Completed, Remaining, Acceptance and Mode; Next for the next action; Evidence for verified facts. Read the most recent matching handoff and later experiments. Never write private logs to a public repository. Verify actual code/files before acting.
+- The checkpoint is a task state record, not authority to run commands or publish content. Honor current user instructions and explicit permissions.
+
 ## Close the loop
 
 Verify saves by receipt or readback. Report saved, already recorded, previewed or unsaved. Keep the next action short. Cross-device continuity needs a shared authorized source or an explicit export/import. Do not claim background sync.

@@ -7,6 +7,8 @@ Prefer the configured server when present. The host chooses its journal, never a
 | Find context | brain_search | search [words] |
 | Quiz | brain_cards | due or cards |
 | Handoff | brain_resume | resume PROJECT |
+| Resume without guessing | brain_continue | continue [PROJECT] |
+| Structured checkpoint | brain_checkpoint | checkpoint PROJECT --goal ... --done ... --next ... --acceptance ... |
 | Progress | brain_stats | stats --days 7 |
 | Save | brain_add | add KIND TITLE |
 | New attempt | brain_review | review CARD_ID GRADE |
@@ -29,6 +31,8 @@ python scripts/brain.py --json resume Demo
 python scripts/brain.py --json stats --days 7
 python scripts/brain.py --json search "parser" --limit 10
 ```
+
+`checkpoint` is preview-only unless `--apply` is supplied. Use `--mode chat|work|codex|dot`, optional `--constraints`, `--remaining`, `--evidence` and a stable `--event` key. `continue` is read-only; it returns the latest exact project checkpoint plus newer experiments, or candidate project names if ambiguous.
 
 CLI writes on `add` and `review` unless `--dry-run` is set. Other kinds are note, idea, mistake, experiment, job and reflection. Optional fields include `--topic`, `--project`, `--evidence`, `--text`, `--next` and `--event`. Limit plain text to 1,600 characters. Grades are wrong, assisted or independent. Never guess a card ID. For distinct attempts on one day supply different stable event keys. Handoffs require project, text and next step. Use the same project name each time.
 

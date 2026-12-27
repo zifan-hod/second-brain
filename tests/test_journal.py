@@ -126,6 +126,44 @@ class Journal(unittest.TestCase):
         self.assertEqual(len(result["experiments"]), 1)
         self.assertIsNone(query(self.read(), action="resume", project="none")["handoff"])
 
+    def test_continuity_uses_latest_and_never_guesses(self):
+        self.assertEqual(query(self.read(), action="continuity")["status"], "no_checkpoint")
+        self.add(kind="experiment", project="A", title="old", evidence="not current")
+        self.add(1, kind="handoff", project="A", title="Checkpoint", text="goal", next_step="next")
+        self.add(2, kind="experiment", project="a", title="new", evidence="passed")
+        result = query(self.read(), action="continuity")
+        self.assertEqual(result["project"], "A")
+        self.assertEqual([e["title"] for e in result["newer_experiments"]], ["new"])
+        self.add(3, kind="handoff", project="B", title="Checkpoint", text="other", next_step="test")
+        result = query(self.read(), action="continuity")
+        self.assertEqual(result["status"], "choose_project")
+        self.assertEqual([e["project"] for e in result["projects"]], ["B", "A"])
+        self.assertNotIn("text", result["projects"][0])
+        self.assertEqual(query(self.read(), action="continuity", project="a")["project"], "A")
+        self.assertEqual(query(self.read(), action="continuity", project="AB")["status"], "no_checkpoint")
+
+    def test_checkpoint_cross_process_cli(self):
+        args = [sys.executable, str(ROOT / "brain.py"), "--home", str(self.home), "--json"]
+        def call(*parts):
+            return json.loads(subprocess.run([*args, *parts], capture_output=True, check=True).stdout)
+        cp = ["checkpoint", "Demo", "--goal", "parser", "--done", "empty test passes", "--next", "test EOF",
+              "--acceptance", "EOF returns empty result", "--constraints", "no network", "--remaining", "EOF untested",
+              "--evidence", "test report", "--event", "cp1", "--mode", "codex"]
+        self.assertEqual(call(*cp)["status"], "preview")
+        self.assertEqual(call("continue")["status"], "no_checkpoint")
+        self.assertEqual(call(*cp, "--apply")["status"], "saved")
+        self.assertEqual(call(*cp, "--apply")["status"], "duplicate")
+        resumed = call("continue", "Demo")["checkpoint"]
+        self.assertIn("Mode: codex", resumed["text"])
+        self.assertIn("Acceptance: EOF returns empty result", resumed["text"])
+        self.assertEqual(resumed["next_step"], "test EOF")
+        self.assertEqual(len(self.read()), 1)
+        self.assertEqual(call("resume", "Demo")["handoff"], resumed)
+        bad = subprocess.run([*args, *cp, "--event", "cp2", "--goal", "password=invalid-secret-test", "--apply"], capture_output=True)
+        self.assertEqual(bad.returncode, 2)
+        self.assertNotIn(b"invalid-secret-test", bad.stderr)
+        self.assertEqual(len(self.read()), 1)
+
     def test_transfer(self):
         first = self.add(kind="mistake", title="card")
         self.add(1, kind="review", card=first["card"]["id"], grade="independent")

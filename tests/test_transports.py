@@ -126,14 +126,21 @@ class MCPIntegration(unittest.IsolatedAsyncioTestCase):
                     async with ClientSession(reader, writer) as client:
                         await client.initialize()
                         names = {tool.name for tool in (await client.list_tools()).tools}
-                        expected = {"brain_search", "brain_stats", "brain_cards", "brain_resume"}
-                        self.assertEqual(names, expected | ({"brain_add", "brain_review"} if write else set()))
+                        expected = {"brain_search", "brain_stats", "brain_cards", "brain_resume", "brain_continue"}
+                        self.assertEqual(names, expected | ({"brain_add", "brain_review", "brain_checkpoint"} if write else set()))
                         async def call(name, **kwargs):
                             result = await client.call_tool(name, kwargs)
                             self.assertFalse(result.isError)
                             return json.loads(result.content[0].text)
                         self.assertEqual((await call("brain_search"))["total"], 0)
+                        self.assertEqual((await call("brain_continue"))["status"], "no_checkpoint")
                         if write:
+                            cp = dict(project="Demo", goal="parse", done="empty file passed", next_step="test EOF",
+                                      acceptance="EOF test passes", event="cp-1", mode="work")
+                            self.assertEqual((await call("brain_checkpoint", **cp))["status"], "preview")
+                            self.assertEqual((await call("brain_continue"))["status"], "no_checkpoint")
+                            self.assertEqual((await call("brain_checkpoint", **cp, dry_run=False))["status"], "saved")
+                            self.assertEqual((await call("brain_continue"))["project"], "Demo")
                             entry = dict(kind="question", title="Next card")
                             self.assertEqual((await call("brain_add", **entry))["status"], "preview")
                             self.assertEqual((await call("brain_cards"))["total"], 0)
@@ -143,5 +150,5 @@ class MCPIntegration(unittest.IsolatedAsyncioTestCase):
                             review = await call("brain_review", card=receipt["card"]["id"],
                                                 grade="wrong", dry_run=False)
                             self.assertEqual(review["card"]["mistakes"], 1)
-                            self.assertEqual((await call("brain_stats"))["events"], 2)
+                            self.assertEqual((await call("brain_stats"))["events"], 3)
                             self.assertIsNone((await call("brain_resume", project="none"))["handoff"])

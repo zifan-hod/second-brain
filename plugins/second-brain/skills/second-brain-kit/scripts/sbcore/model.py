@@ -199,6 +199,22 @@ def prepare(events, *, kind, title="", topic="", project="", text="", next_step=
     return same or item, same is not None, card_info if kind in ("question","mistake","review") else None
 
 
+def checkpoint_fields(project, *, goal, done, next_step, acceptance, constraints="", remaining="",
+                      evidence="", mode="chat", event=""):
+    """Keep checkpoints backward compatible with the existing handoff journal schema."""
+    if mode not in ("chat", "work", "codex", "dot"):
+        raise Problem("invalid_mode")
+    if not all(isinstance(v, str) and v.strip() for v in (project, goal, done, next_step, acceptance)):
+        raise Problem("missing_checkpoint_fields")
+    text = "\n".join((f"Mode: {mode}", f"Goal: {goal.strip()}",
+                      f"Constraints: {constraints.strip() or '(not recorded)'}",
+                      f"Completed: {done.strip()}", f"Remaining: {remaining.strip() or '(not recorded)'}",
+                      f"Acceptance: {acceptance.strip()}"))
+    # prepare/build enforce the existing field limits and possible-secret checks.
+    return dict(kind="handoff", title="Checkpoint", project=project, text=text,
+                next_step=next_step, evidence=evidence, event=event)
+
+
 def matches(row, topic="", project=""):
     return all(not val or normalized(row[key]) == normalized(val)
                for key, val in (("topic", topic), ("project", project)))
@@ -214,6 +230,28 @@ def query(events, *, action="search", topic="", project="", query="", days=7, li
         hits = [asdict(e) for e in reversed(rows) if normalized(query) in normalized(
             " ".join([e.title, e.topic, e.project, e.text, e.evidence, e.next_step]))]
         return {"total": len(hits), "events": hits[:limit]}
+    if action == "continuity":
+        # Unnamed continuation may choose the sole project; never guess between multiple projects.
+        latest = {}
+        for item in reversed(all_rows):
+            if item.kind == "handoff":
+                latest.setdefault(normalized(item.project), item)
+        candidates = [{"project": e.project, "at": e.at, "event_id": e.event_id}
+                      for e in latest.values()]
+        if not normalized(project):
+            if len(candidates) != 1:
+                return {"status": "choose_project" if candidates else "no_checkpoint",
+                        "total": len(candidates), "projects": candidates[:limit]}
+            project = candidates[0]["project"]
+        item = latest.get(normalized(project))
+        if item is None:
+            return {"status": "no_checkpoint", "project": project,
+                    "total": len(candidates), "projects": candidates[:limit]}
+        newer = [asdict(e) for e in reversed(all_rows)
+                 if e.kind == "experiment" and normalized(e.project) == normalized(project)
+                 and timestamp(e.at) > timestamp(item.at)]
+        return {"status": "ready", "project": item.project, "checkpoint": asdict(item),
+                "newer_experiments": newer[:limit], "newer_total": len(newer)}
     if action == "resume":
         if not normalized(project):
             raise Problem("missing_project")

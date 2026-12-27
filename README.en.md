@@ -22,6 +22,10 @@ Choose **one** way to add it to Codex.
 
 In a new conversation, select `$second-brain-kit` and ask “Quiz me on a due Python card. Change the inputs and wait for my answer.” Your AI client handles teaching and writing. The CLI stores and retrieves the evidence.
 
+## Cross-client continuity (v0.2)
+
+Use `checkpoint` to preview a structured handoff and `--apply` to save it. Use `continue PROJECT` to restore the latest checkpoint and newer experiments. An unnamed continuation selects only a unique project; otherwise it lists candidates. See [cross-client continuity](docs/continuity.md). A shared authorized journal is required; this is not automatic access to all conversations.
+
 ## Record one attempt
 
 Replace `CARD_ID` with the ID from `cards`. Preview first. Keep the same event key on retries. Use a new key for each genuinely new attempt.
